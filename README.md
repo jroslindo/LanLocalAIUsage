@@ -1,19 +1,19 @@
 # Windows C++ gRPC Backend
 
-This directory contains the Windows backend for the Local AI delegation demo. It receives gRPC tasks, manages conversation sessions and a bounded task queue, and sends inference requests to Ollama. The MCP adapter is maintained separately on the Mac side.
+The Windows backend lives in `backend/windows`. It receives gRPC tasks, manages conversation sessions and a bounded task queue, and sends inference requests to Ollama. The MCP adapter is maintained separately on the Mac side.
 
 ## Requirements
 
 - Windows 10/11 x64.
 - Visual Studio Build Tools with the MSVC C++ compiler and a Windows SDK. The project builds as C++20.
-- Bazelisk available as `bazel` on `PATH`. The checked-in `.bazelversion` selects Bazel 9.3.3.
+- Bazelisk available as `bazel` on `PATH`. The checked-in `backend/windows/.bazelversion` selects Bazel 9.3.3.
 - Git for Windows. Set `BAZEL_SH` to Git Bash if Bazel needs it for external build rules.
 - Ollama for Windows, running locally.
 - Internet access for Bazel to download dependencies on the first build.
 
 ## Install
 
-Clone the backend branch and enter this directory:
+Clone the backend branch and enter its Bazel workspace:
 
 ```powershell
 git clone --branch grpc-backend-windows https://github.com/jroslindo/LanLocalAIUsage.git
@@ -37,7 +37,7 @@ $env:BAZEL_SH = 'C:\Program Files\Git\usr\bin\bash.exe'
 
 ## Build
 
-Use a short, writable Bazel output base. `C:/b` was used for the Windows gRPC build to avoid a path-length failure in a dependency; choose another short writable path if needed.
+Run the following commands from `backend/windows`. Use a short, writable Bazel output base. `C:/b` was used for the Windows gRPC build to avoid a path-length failure in a dependency; choose another short writable path if needed.
 
 ```powershell
 bazel --output_base=C:/b build //:grpc_server
@@ -71,7 +71,7 @@ Find the Windows LAN IPv4 address with `ipconfig`. On the Mac, connect to `<WIND
 
 ## Test with Postman
 
-Create a gRPC request to `localhost:50051` (or the Windows LAN address from the Mac), turn TLS off, and import `proto/ai_workload.proto` as the service definition. Invoke the methods in this order:
+Create a gRPC request to `localhost:50051` (or the Windows LAN address from the Mac), turn TLS off, and import `backend/windows/proto/ai_workload.proto` as the service definition. Invoke the methods in this order:
 
 1. `CreateSession` returns a `session_id`.
 2. `SubmitTask` with that ID and a prompt returns a `task_id`.
