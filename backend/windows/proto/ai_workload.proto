@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package local_ai.v1;
+
+// A session is a persistent conversation. Submit multiple tasks with the same
+// session_id to continue that conversation.
+service LocalAIService {
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc SubmitTask(SubmitTaskRequest) returns (SubmitTaskResponse);
+  rpc GetTaskStatus(GetTaskStatusRequest) returns (GetTaskStatusResponse);
+  rpc GetTaskResult(GetTaskResultRequest) returns (GetTaskResultResponse);
+  rpc CloseSession(CloseSessionRequest) returns (CloseSessionResponse);
+}
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  TASK_STATE_QUEUED = 1;
+  TASK_STATE_RUNNING = 2;
+  TASK_STATE_SUCCEEDED = 3;
+  TASK_STATE_FAILED = 4;
+  TASK_STATE_CANCELLED = 5;
+}
+
+message CreateSessionRequest {}
+
+message CreateSessionResponse {
+  string session_id = 1;
+}
+
+message SubmitTaskRequest {
+  string session_id = 1;
+  string prompt = 2;
+}
+
+message SubmitTaskResponse {
+  string task_id = 1;
+}
+
+message GetTaskStatusRequest {
+  string task_id = 1;
+}
+
+message GetTaskStatusResponse {
+  TaskState state = 1;
+  string error = 2;
+}
+
+message GetTaskResultRequest {
+  string task_id = 1;
+}
+
+message GetTaskResultResponse {
+  TaskState state = 1;
+  // The outcome is unset while the task is queued or running.
+  oneof outcome {
+    string output = 2;
+    string error = 3;
+  }
+}
+
+message CloseSessionRequest {
+  string session_id = 1;
+}
+
+message CloseSessionResponse {
+  bool closed = 1;
+}

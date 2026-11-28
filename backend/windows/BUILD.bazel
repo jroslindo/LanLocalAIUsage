@@ -1,0 +1,127 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
+load("@com_google_protobuf//bazel:proto_library.bzl", "proto_library")
+load("@com_github_grpc_grpc//bazel:cc_grpc_library.bzl", "cc_grpc_library")
+
+proto_library(
+    name = "ai_workload_proto",
+    srcs = ["proto/ai_workload.proto"],
+)
+
+cc_proto_library(
+    name = "ai_workload_cc_proto",
+    deps = [":ai_workload_proto"],
+)
+
+cc_grpc_library(
+    name = "ai_workload_cc_grpc",
+    srcs = [":ai_workload_proto"],
+    grpc_only = True,
+    deps = [
+        ":ai_workload_cc_proto",
+        "@com_github_grpc_grpc//:grpc++",
+    ],
+)
+
+cc_library(
+    name = "inference_provider_api",
+    hdrs = ["include/local_ai/inference_provider.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+)
+
+cc_library(
+    name = "fake_inference_provider",
+    srcs = ["src/fake_inference_provider.cpp"],
+    hdrs = ["include/local_ai/fake_inference_provider.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+    deps = [":inference_provider_api"],
+)
+
+cc_library(
+    name = "ollama_provider",
+    srcs = ["src/ollama_provider.cpp"],
+    hdrs = ["include/local_ai/ollama_provider.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+    local_defines = ["_WIN32_WINNT=0x0A00"],
+    deps = [
+        ":inference_provider_api",
+        "@cpp-httplib//:httplib",
+        "@nlohmann_json//:json",
+    ],
+)
+
+cc_library(
+    name = "session_manager",
+    srcs = ["src/session_manager.cpp"],
+    hdrs = ["include/local_ai/session_manager.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+    deps = [":inference_provider_api"],
+)
+
+cc_library(
+    name = "task_manager",
+    srcs = ["src/task_manager.cpp"],
+    hdrs = ["include/local_ai/task_manager.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+    deps = [
+        ":inference_provider_api",
+        ":session_manager",
+    ],
+)
+
+cc_library(
+    name = "grpc_service",
+    srcs = ["src/grpc_service.cpp"],
+    hdrs = ["include/local_ai/grpc_service.h"],
+    strip_include_prefix = "include",
+    copts = ["/std:c++20"],
+    deps = [
+        ":ai_workload_cc_grpc",
+        ":ai_workload_cc_proto",
+        ":session_manager",
+        ":task_manager",
+        "@com_github_grpc_grpc//:grpc++",
+    ],
+)
+
+cc_binary(
+    name = "backend",
+    srcs = ["src/main.cpp"],
+    copts = ["/std:c++20"],
+    deps = [
+        ":ollama_provider",
+        ":session_manager",
+        ":task_manager",
+    ],
+)
+
+cc_binary(
+    name = "grpc_server",
+    srcs = ["src/grpc_server_main.cpp"],
+    copts = ["/std:c++20"],
+    deps = [
+        ":grpc_service",
+        ":ollama_provider",
+        ":session_manager",
+        ":task_manager",
+        "@com_github_grpc_grpc//:grpc++",
+    ],
+)
+
+cc_test(
+    name = "task_manager_test",
+    srcs = ["tests/task_manager_test.cpp"],
+    copts = ["/std:c++20"],
+    deps = [
+        ":session_manager",
+        ":task_manager",
+    ],
+    size = "small",
+)
