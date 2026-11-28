@@ -79,3 +79,37 @@ Create a gRPC request to `localhost:50051` (or the Windows LAN address from the 
 4. Call `CloseSession` when finished.
 
 Use the same backend `session_id` across tasks to carry conversation history. The backend keeps up to 10 successful turns per session in memory; closing the session or restarting the server clears them. Tasks run on one worker, and the default pending queue capacity is 16.
+
+## Mac MCP Adapter
+
+### Requirements
+
+- macOS with Python 3.13.
+- Codex CLI.
+- A running Windows gRPC backend reachable on the trusted private LAN.
+
+### Install
+
+Run from the repository root:
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r mcp_adapter/requirements.txt
+mkdir -p mcp_adapter/generated
+python -m grpc_tools.protoc \
+  -Imcp_adapter/generated=backend/windows/proto \
+  --python_out=. --grpc_python_out=. \
+  backend/windows/proto/ai_workload.proto
+```
+
+Set `LOCAL_AI_GRPC_ADDRESS` to the Windows LAN address and port, then register the adapter:
+
+```sh
+export LOCAL_AI_GRPC_ADDRESS="WINDOWS_LAN_IP:50051"
+export PYTHONPATH="$PWD"
+codex mcp add local-ai \
+  --env LOCAL_AI_GRPC_ADDRESS="$LOCAL_AI_GRPC_ADDRESS" \
+  --env PYTHONPATH="$PWD" \
+  -- "$PWD/.venv/bin/python" -m mcp_adapter.server
+```
